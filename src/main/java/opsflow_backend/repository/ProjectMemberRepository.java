@@ -19,6 +19,9 @@ public interface ProjectMemberRepository
             Long userId);
 
     @EntityGraph(attributePaths = {"user", "project"})
+    List<ProjectMember> findByUserId(Long userId);
+
+    @EntityGraph(attributePaths = {"user", "project"})
     List<ProjectMember> findByUserIdAndRole(Long userId, ProjectMember.MemberRole role);
 
     boolean existsByProjectIdAndUserId(

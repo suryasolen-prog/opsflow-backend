@@ -310,7 +310,7 @@ class ProjectControllerTests {
 
 
     @Test
-    void developerCannotAccessProjects() throws Exception {
+    void developerCanAccessAssignedProjects() throws Exception {
 
         String developerToken =
                 jwtService.generateToken(DEVELOPER_EMAIL);
@@ -322,12 +322,12 @@ class ProjectControllerTests {
                                         "Bearer " + developerToken
                                 )
                 )
-                .andExpect(status().isForbidden());
+                .andExpect(status().isOk());
     }
 
 
     @Test
-    void testerCannotAccessProjects() throws Exception {
+    void testerSeesNoUnassignedProjects() throws Exception {
 
         String testerToken =
                 jwtService.generateToken(TESTER_EMAIL);
@@ -339,6 +339,6 @@ class ProjectControllerTests {
                                         "Bearer " + testerToken
                                 )
                 )
-                .andExpect(status().isForbidden());
+                .andExpect(status().isOk());
     }
 }

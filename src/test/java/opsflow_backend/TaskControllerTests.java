@@ -214,14 +214,14 @@ class TaskControllerTests {
     }
 
     @Test
-    void developerCannotAccessTasks() throws Exception {
+    void developerCanReadTasksForAssignedProject() throws Exception {
         String developerToken = jwtService.generateToken(DEVELOPER_EMAIL);
 
         mockMvc.perform(
                         get("/api/projects/1/tasks")
                                 .header("Authorization", "Bearer " + developerToken)
                 )
-                .andExpect(status().isForbidden());
+                .andExpect(status().isOk());
     }
 
     @Test

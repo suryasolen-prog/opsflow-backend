@@ -225,13 +225,13 @@ class ProjectMemberControllerTests {
     }
 
     @Test
-    void developerCannotManageProjectMembers() throws Exception {
+    void developerCanViewMembersOfAssignedProject() throws Exception {
         String developerToken = jwtService.generateToken(DEVELOPER_EMAIL);
 
         mockMvc.perform(
                 get("/api/projects/1/members")
                         .header("Authorization", "Bearer " + developerToken)
-        ).andExpect(status().isForbidden());
+        ).andExpect(status().isOk());
     }
 
     @Test

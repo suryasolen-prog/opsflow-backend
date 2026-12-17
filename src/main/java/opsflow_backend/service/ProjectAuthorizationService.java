@@ -41,12 +41,12 @@ public class ProjectAuthorizationService {
         }
 
         User user = userRepository.findByEmail(authentication.getName()).orElse(null);
-        if (user == null || user.getRole() != User.Role.MANAGER) {
+        if (user == null) {
             return List.of();
         }
 
-        return projectMemberRepository
-                .findByUserIdAndRole(user.getId(), ProjectMember.MemberRole.MANAGER)
+        // Developers, testers and managers can see projects they belong to.
+        return projectMemberRepository.findByUserId(user.getId())
                 .stream()
                 .map(ProjectMember::getProject)
                 .distinct()
@@ -70,13 +70,12 @@ public class ProjectAuthorizationService {
         }
 
         User user = userRepository.findByEmail(authentication.getName()).orElse(null);
-        if (user == null || user.getRole() != User.Role.MANAGER) {
+        if (user == null) {
             return false;
         }
 
-        return projectMemberRepository.findByProjectIdAndUserId(projectId, user.getId())
-                .filter(member -> member.getRole() == ProjectMember.MemberRole.MANAGER)
-                .isPresent();
+        // Access is granted by project membership, regardless of project role.
+        return projectMemberRepository.existsByProjectIdAndUserId(projectId, user.getId());
     }
 
     private boolean isAdmin(Authentication authentication) {
