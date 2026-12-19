@@ -1,182 +1,136 @@
 # OpsFlow Backend
 
-OpsFlow is a Spring Boot backend application for managing users, projects, project members, and tasks with JWT authentication and role-based access control (RBAC).
+OpsFlow is the REST API for the OpsFlow project and task management application. It provides authentication, project and task data, project membership, and role-based authorization.
 
-## Technology Stack
+## Technology stack
 
-- Java 21
-- Spring Boot
-- Spring Web MVC
-- Spring Data JPA
-- Spring Security
-- PostgreSQL
-- Flyway database migrations
-- JJWT for JWT authentication
-- BCrypt password hashing
-- Bean Validation
-- SpringDoc OpenAPI / Swagger UI
-- Maven
-- JUnit 5 and Spring Boot Test
+- Java 21 and Spring Boot
+- Spring Web MVC, Spring Data JPA, Spring Security
+- PostgreSQL and Flyway migrations
+- JWT authentication (JJWT) and BCrypt password hashing
+- Bean Validation and SpringDoc OpenAPI / Swagger UI
+- Maven, JUnit 5, and Spring Boot Test
+- Docker
 
-## Features
+## Core capabilities
 
-- User management
-- JWT-based authentication
-- Role-based access control
+- JWT-based login and protected API routes
+- User administration
 - Project and project-member management
-- Task management
-- Request validation
-- Global exception handling
-- Swagger/OpenAPI documentation
-- Automated tests
-- Versioned database schema migrations using Flyway
+- Task creation, assignment, updates, and listing
+- Request validation and consistent exception handling
+- Versioned database schema migrations
+- OpenAPI documentation and health endpoint
 
-## User Roles and Access
+## Roles and access
 
-OpsFlow supports four roles: `ADMIN`, `MANAGER`, `DEVELOPER`, and `TESTER`.
+The application defines four roles: `ADMIN`, `MANAGER`, `DEVELOPER`, and `TESTER`.
 
-| Role | Projects | Project Members | Tasks | Users |
-|---|---|---|---|---|
-| ADMIN | Allowed | Allowed | Allowed | Allowed |
-| MANAGER | Allowed | Allowed | Allowed | Denied |
-| DEVELOPER | Denied | Denied | Denied | Denied |
-| TESTER | Denied | Denied | Denied | Denied |
+- **ADMIN:** administrative access, including user management and project/task operations.
+- **MANAGER:** project and task management; user administration is restricted.
+- **DEVELOPER / TESTER:** access is scoped to assigned project data. They can view projects, tasks, and team information permitted by project membership; write operations are restricted by backend authorization.
+
+The backend is the authority for permissions. Hiding a control in the frontend is not a security boundary.
 
 ## Authentication
 
-Login endpoint:
+Login:
 
-`POST /api/auth/login`
+```http
+POST /api/auth/login
+```
 
-A successful login returns a JWT. Include it in requests to protected endpoints:
+Use the returned JWT on protected requests:
 
-`Authorization: Bearer <JWT>`
+```http
+Authorization: Bearer <JWT>
+```
 
-Passwords are hashed using BCrypt.
+Passwords are stored using BCrypt hashing.
 
-## API Endpoints
+## API route overview
 
-### Authentication
-- `POST /api/auth/login`
+| Area | Routes |
+|---|---|
+| Authentication | `POST /api/auth/login` |
+| Users | `/api/users` and `/api/users/{id}` |
+| Projects | `/api/projects` and `/api/projects/{id}` |
+| Project members | `/api/projects/{projectId}/members` |
+| Project tasks | `/api/projects/{projectId}/tasks` |
+| Individual tasks | `/api/tasks/{id}` |
 
-### Users
-- `POST /api/users`
-- `GET /api/users`
-- `GET /api/users/{id}`
-- `GET /api/users/email/{email}`
-- `DELETE /api/users/{id}`
-- `PUT /api/users/{id}/password`
-- `GET /api/users/admin-test`
-
-### Projects
-- `POST /api/projects`
-- `GET /api/projects`
-- `GET /api/projects/{id}`
-- `PUT /api/projects/{id}`
-- `DELETE /api/projects/{id}`
-
-### Project Members
-- `POST /api/projects/{projectId}/members`
-- `GET /api/projects/{projectId}/members`
-- `DELETE /api/projects/{projectId}/members/{memberId}`
-
-### Tasks
-- `POST /api/projects/{projectId}/tasks`
-- `GET /api/projects/{projectId}/tasks`
-- `GET /api/tasks/{id}`
-- `PUT /api/tasks/{id}`
-- `DELETE /api/tasks/{id}`
+For the complete request/response contract, use the live OpenAPI documentation.
 
 ## Configuration
 
-Configure these environment variables before running the application:
+Set these environment variables in your local environment or deployment platform:
 
 - `DB_USERNAME`
 - `DB_PASSWORD`
 - `JWT_SECRET`
 
-Use `.env.example` as a reference. Supply your own credentials and a strong JWT secret. Never commit real credentials, secrets, or tokens.
+See [`.env.example`](.env.example) for variable names. Replace all example values with your own credentials and a strong secret. Never commit real passwords, tokens, or secrets.
 
-### Database Schema Management
+The application uses PostgreSQL and Flyway. Migration scripts are stored in `src/main/resources/db/migration/`. Hibernate validates the schema at startup; schema changes should be made through versioned Flyway migrations.
 
-The application uses PostgreSQL, Hibernate/JPA, and Flyway. Flyway manages database schema migrations, and Hibernate validates the schema at startup using `spring.jpa.hibernate.ddl-auto=validate`. Schema changes should be introduced through versioned Flyway migration scripts.
+## Run locally
 
-Flyway migration scripts are located in `src/main/resources/db/migration/`. The initial migration is `V1__initial_schema.sql`.
+Prerequisites: Java 21 and a reachable PostgreSQL database.
 
-The current Flyway configuration includes `spring.flyway.baseline-on-migrate=true` and `spring.flyway.baseline-version=1`.
-
-**Important:** For an existing non-empty database without Flyway history, baseline behavior may cause Flyway to skip the V1 migration. Verify the schema and migration history, and back up important data before making migration-related changes.
-
-## Running the Application
-
-From the project root, compile the application:
-
-```powershell
-.\mvnw.cmd clean compile
-```
-
-Run the tests and verification checks:
+On Windows:
 
 ```powershell
 .\mvnw.cmd clean verify
+.\mvnw.cmd spring-boot:run
 ```
 
-Start the application using your IDE's run configuration for `OpsflowBackendApplication`, or use the project's Maven configuration.
+On macOS/Linux:
 
-The default local application URL is:
+```bash
+./mvnw clean verify
+./mvnw spring-boot:run
+```
 
-`http://localhost:8080`
+Configure the required environment variables before starting the application. The default local address is `http://localhost:8080`.
 
-Ensure the required environment variables and PostgreSQL database are configured first.
+## API documentation and health
 
-## API Documentation
-
-Swagger UI:
-
-`http://localhost:8080/swagger-ui/index.html`
-
-OpenAPI specification:
-
-`http://localhost:8080/v3/api-docs`
-
-## Health Check
-
-Health endpoint:
-
-`GET /actuator/health`
+- Swagger UI: `http://localhost:8080/swagger-ui/index.html`
+- OpenAPI JSON: `http://localhost:8080/v3/api-docs`
+- Health: `GET /actuator/health`
 
 ## Architecture
 
-The application uses a layered Spring Boot structure:
+The backend follows a layered structure:
 
 - Controllers handle HTTP requests and responses.
-- Services implement business logic.
-- Repositories provide database access.
-- Entities represent persisted data.
-- DTOs define API request and response models.
-- Security components handle JWT authentication and authorization.
-- Exception handlers provide consistent error responses.
+- Services contain business rules.
+- Repositories handle persistence.
+- Entities map persisted data.
+- DTOs define API payloads.
+- Security components validate JWTs and enforce authorization.
+- Exception handlers return consistent error responses.
 
-## Testing
+## Verification
 
-Run the automated test suite with:
+Run the automated checks with:
 
-```powershell
-.\mvnw.cmd clean verify
+```bash
+./mvnw clean verify
 ```
 
-The last recorded successful verification completed with **54 tests, 0 failures, and 0 errors**. Rerun the command before relying on this count for a new release.
+A previous recorded run completed with 54 tests and no failures or errors. Re-run the command against the current checkout before using that count as release evidence.
 
-Tests cover authentication and security, user management, projects, project members, tasks, validation, and access control.
+## Deployment
 
-## Security Notes
+The production backend is hosted on Render:
 
-- Keep database credentials and JWT secrets out of source control.
-- Use strong, environment-specific secrets.
-- Do not commit real JWT tokens.
-- Treat test tokens as temporary credentials.
-- Rotate any secret that may have been exposed.
+- Service: `opsflow-backend`
+- URL: https://opsflow-backend-pkrq.onrender.com
 
-## Project Status
+Set database and JWT values as Render environment variables. Do not place secrets in the repository. Free-tier services may sleep when idle, so the first request after inactivity can take longer.
 
-The security fixes SEC-01 through SEC-05 have been merged into `main`. Run the verification suite before preparing a release.
+## Related application
+
+- Frontend repository: https://github.com/suryasolen-prog/opsflow-frontend
+- Frontend application: https://opsflow-frontend-omega.vercel.app/
