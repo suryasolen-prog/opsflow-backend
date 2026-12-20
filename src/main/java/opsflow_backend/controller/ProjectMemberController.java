@@ -22,74 +22,49 @@ public class ProjectMemberController {
     private final ProjectMemberService projectMemberService;
     private final ProjectAuthorizationService authorizationService;
 
-    public ProjectMemberController(
-            ProjectMemberService projectMemberService,
+    public ProjectMemberController(ProjectMemberService projectMemberService,
             ProjectAuthorizationService authorizationService) {
         this.projectMemberService = projectMemberService;
         this.authorizationService = authorizationService;
     }
 
     @PostMapping
-    public ResponseEntity<ProjectMemberResponse> addMember(
-            @PathVariable Long projectId,
-            @Valid @RequestBody AddProjectMemberRequest request,
-            Authentication authentication) {
-
-        if (!authorizationService.canAccessProject(projectId, authentication)) {
+    public ResponseEntity<ProjectMemberResponse> addMember(@PathVariable Long projectId,
+            @Valid @RequestBody AddProjectMemberRequest request, Authentication authentication) {
+        if (!authorizationService.canManageProject(projectId, authentication)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
-
-        return projectMemberService.addMember(projectId, request)
-                .map(this::toResponse)
+        return projectMemberService.addMember(projectId, request).map(this::toResponse)
                 .map(response -> ResponseEntity.status(HttpStatus.CREATED).body(response))
                 .orElse(ResponseEntity.notFound().build());
     }
 
     @GetMapping
     public ResponseEntity<List<ProjectMemberResponse>> getProjectMembers(
-            @PathVariable Long projectId,
-            Authentication authentication) {
-
+            @PathVariable Long projectId, Authentication authentication) {
         if (!authorizationService.canAccessProject(projectId, authentication)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
-
         List<ProjectMemberResponse> members = projectMemberService.getProjectMembers(projectId)
-                .stream()
-                .map(this::toResponse)
-                .toList();
-
+                .stream().map(this::toResponse).toList();
         return ResponseEntity.ok(members);
     }
 
     @DeleteMapping("/{memberId}")
-    public ResponseEntity<Void> removeMember(
-            @PathVariable Long projectId,
-            @PathVariable Long memberId,
-            Authentication authentication) {
-
-        if (!authorizationService.canAccessProject(projectId, authentication)) {
+    public ResponseEntity<Void> removeMember(@PathVariable Long projectId,
+            @PathVariable Long memberId, Authentication authentication) {
+        if (!authorizationService.canManageProject(projectId, authentication)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
-
-        boolean removed = projectMemberService.removeMember(projectId, memberId);
-
-        if (!removed) {
+        if (!projectMemberService.removeMember(projectId, memberId)) {
             return ResponseEntity.notFound().build();
         }
-
         return ResponseEntity.noContent().build();
     }
 
     private ProjectMemberResponse toResponse(ProjectMember member) {
-        return new ProjectMemberResponse(
-                member.getId(),
-                member.getProject().getId(),
-                member.getUser().getId(),
-                member.getUser().getName(),
-                member.getUser().getEmail(),
-                member.getRole(),
-                member.getCreatedAt()
-        );
+        return new ProjectMemberResponse(member.getId(), member.getProject().getId(),
+                member.getUser().getId(), member.getUser().getName(), member.getUser().getEmail(),
+                member.getRole(), member.getCreatedAt());
     }
 }
