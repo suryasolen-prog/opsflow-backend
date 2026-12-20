@@ -25,14 +25,14 @@ public class ProjectController {
     private final ProjectService projectService;
     private final ProjectAuthorizationService authorizationService;
 
-    public ProjectController(
-            ProjectService projectService,
+    public ProjectController(ProjectService projectService,
             ProjectAuthorizationService authorizationService) {
         this.projectService = projectService;
         this.authorizationService = authorizationService;
     }
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     public ResponseEntity<ProjectResponse> createProject(
             @Valid @RequestBody CreateProjectRequest request) {
         Project project = projectService.createProject(request);
@@ -58,47 +58,34 @@ public class ProjectController {
         if (!authorizationService.canAccessProject(id, authentication)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
-        return projectService.getProjectById(id)
-                .map(this::toProjectResponse)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+        return projectService.getProjectById(id).map(this::toProjectResponse)
+                .map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<ProjectResponse> updateProject(
-            @PathVariable Long id,
-            @Valid @RequestBody UpdateProjectRequest request,
-            Authentication authentication) {
-        if (!authorizationService.canAccessProject(id, authentication)) {
+    public ResponseEntity<ProjectResponse> updateProject(@PathVariable Long id,
+            @Valid @RequestBody UpdateProjectRequest request, Authentication authentication) {
+        if (!authorizationService.canManageProject(id, authentication)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
-        return projectService.updateProject(id, request)
-                .map(this::toProjectResponse)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+        return projectService.updateProject(id, request).map(this::toProjectResponse)
+                .map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteProject(
-            @PathVariable Long id, Authentication authentication) {
-        if (!authorizationService.canAccessProject(id, authentication)) {
+    public ResponseEntity<Void> deleteProject(@PathVariable Long id,
+            Authentication authentication) {
+        if (!authorizationService.canManageProject(id, authentication)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
-        boolean deleted = projectService.deleteProject(id);
-        if (!deleted) {
+        if (!projectService.deleteProject(id)) {
             return ResponseEntity.notFound().build();
         }
         return ResponseEntity.noContent().build();
     }
 
     private ProjectResponse toProjectResponse(Project project) {
-        return new ProjectResponse(
-                project.getId(),
-                project.getName(),
-                project.getDescription(),
-                project.getStatus(),
-                project.getCreatedAt(),
-                project.getUpdatedAt()
-        );
+        return new ProjectResponse(project.getId(), project.getName(), project.getDescription(),
+                project.getStatus(), project.getCreatedAt(), project.getUpdatedAt());
     }
 }
